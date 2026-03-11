@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>중고마켓 관리자센터 - 대시보드</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+<!-- bootstrap CDN 시작 -->
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous"></script>
+<!-- bootstrap CDN 끝 -->
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+/* style.css */
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: 'Apple SD Gothic Neo', sans-serif; background-color: #fff; }
+
+/* [상단바] 카카오 다크 네이비 스타일 */
+/* 상단바 기본 설정 수정 */
+#kakaoHead {
+    position: fixed; top: 0; left: 0; width: 100%; height: 60px;
+    background-color: #0c193a;
+    display: flex; 
+    align-items: center; 
+    justify-content: space-between; /* 로고와 버튼을 양 끝으로 배치 */
+    padding: 0 25px; 
+    z-index: 1000;
+}
+
+
+
+
+
+
+
+</style>
+</head>
+<style type="text/css">
+.container{display:flex; gap:10px;text-align:center; }
+.item{padding:0px; text-align:center;}
+</style>
+<body>
+
+   <header th:replace="manage/common_layout :: header"></header>
+
+<div class="wrapper">
+    <aside th:replace="manage/common_layout :: sidebar"></aside>
+
+        <main id="main-container">
+            
+         <h5><span th:text="${now}"></span> 기준</h5> 
+          
+          <div class="bg-body-tertiary p-5 rounded" style="text-align:center"> 
+          <div class="container" style="width:100%">
+         	 <div class="item">
+         	 오늘 가입 수<br>
+        	  <span th:text="${joinToday}"></span>
+         	 </div>
+         	 <div class="item">
+         	 이번 달 가입 수<br>
+        	   <span th:text="${joinMonth}"></span>
+         	 </div>
+         	 <div class="item">
+         	 올해 가입 수<br>
+        	   <span th:text="${joinYear}"></span>
+         	 </div>|
+          
+         <div class="item">
+         	 오늘 방문자<br>
+        	  <span th:text="${visitToday}"></span>
+         	 </div>
+         	 <div class="item">
+         	 이번 달 방문자<br>
+        	<span th:text="${visitMonth}"></span>
+         	 </div>
+         	 <div class="item">
+         	 올해 방문자<br>
+        	  <span th:text="${visitYear}"></span>
+         	 </div>|
+         
+        <div class="item">
+         	 오늘 거래 수<br>
+        	   <span th:text="${soldToday}"></span>
+         	 </div>
+         	 <div class="item">
+         	 이번 달 거래 수<br>
+        	   <span th:text="${soldMonth}"></span>
+         	 </div>
+         	 <div class="item">
+         	 올해 거래 수<br>
+        	  <span th:text="${soldYear}"></span>
+         	 </div>
+         </div>
+         </div>
+ 
+<!--  <span th:text="${date}"></span>   -->
+          
+  
+
+<br>         
+  
+  <div id="line" style="height:500px; width:1200px">
+  <canvas id="lineChart"></canvas>
+
+  </div>       
+<script>
+function getPastDates(days) {
+    const dates = [];
+    const today = new Date();
+
+    for (let i = days - 1; i >= 0; i--) {
+        const d = new Date(today);
+        d.setDate(today.getDate() - i);
+
+        // YYYY-MM-DD
+        dates.push(d.toISOString().slice(0, 10));
+    }
+
+    return dates;
+}
+
+</script>
+  
+
+<script th:inline="javascript">
+const uploadServer = /*[[${uploadList}]]*/ []; 
+const soldServer = /*[[${soldList}]]*/ [];
+
+/* 2. 15일치 날짜 리스트 만들기 (기존 함수 활용) */
+const labels = getPastDates(15); 
+
+const productRegisterData = labels.map(date => {
+    // === 대신 includes를 써서 날짜가 포함되는지 확인합니다.
+    const found = uploadServer.find(d => {
+        const dbDate = String(d.DAY || d.day || "");
+        return dbDate.includes(date); 
+    });
+    return found ? (found.CNT || found.cnt) : 0;
+});
+
+const productSalesData = labels.map(date => {
+    const found = soldServer.find(d => {
+        const dbDate = String(d.DAY || d.day || "");
+        return dbDate.includes(date);
+    });
+    return found ? (found.CNT || found.cnt) : 0;
+});
+
+const ctx = document.getElementById('lineChart');
+new Chart(ctx, {
+    type: 'line',
+    data: {
+        labels: labels, // YYYY-MM-DD 형태의 15일치 날짜
+        datasets: [
+            {
+                label: '상품 등록 수',
+                data: productRegisterData, // 매칭된 15개 숫자 배열
+                borderColor: 'rgba(54, 162, 235, 1)',
+                fill: false
+            },
+            {
+                label: '상품 판매 수',
+                data: productSalesData, // 매칭된 15개 숫자 배열
+                borderColor: 'rgba(255, 99, 132, 1)',
+                fill: false
+            }
+        ]
+    }
+});
+</script>
+
+  
+  <br>
+  <div class="container">
+ 
+  <div  style="height:300px; width:350px; text-align:center"  >
+ <h5>가입자 연령대 비율</h5>
+  <canvas  id="circleChart"  ></canvas>
+
+  </div>
+  
+   
+  
+  <div class="item" style="height:300px; width:500px; text-align:center" >
+ <h5>많이 팔린 상품(개수)</h5>
+  <hr>
+  <ul>
+  <li th:each="item : ${bestsellerList}"  style="list-style:none;">
+        <span th:text="${item.CODE_TEXT}">카테고리명</span> 
+        (<span th:text="${item.SALES_COUNT}">0</span>)
+    </li>
+  </ul>
+  </div>
+  
+  </div> 
+       
+       
+        </main>
+    </div>
+<script th:inline="javascript">
+  const pie = document.getElementById('circleChart');
+  new Chart(pie, {
+	    type: 'pie',
+	    data: {
+	      labels: ['10대 이하', '20대', '30대', '40대', '50대', '60대 이상'],
+	      datasets: [{
+	        label: '인원 수',
+	        data: [
+	          /*[[${ageTen}]]*/ 0,      // ageStats.ten 이 아니라 ageTen 입니다!
+	          /*[[${ageTwenty}]]*/ 0,
+	          /*[[${ageThirty}]]*/ 0,
+	          /*[[${ageForty}]]*/ 0,
+	          /*[[${ageFifty}]]*/ 0,
+	          /*[[${ageSixty}]]*/ 0
+	        ],
+	        backgroundColor: [
+	          'rgba(255, 99, 132, 0.2)',
+	          'rgba(54, 162, 235, 0.2)',
+	          'rgba(255, 206, 86, 0.2)',
+	          'rgba(75, 192, 192, 0.2)',
+	          'rgba(153, 102, 255, 0.2)',
+	          'rgba(255, 159, 64, 0.2)'
+	        ],
+	        borderColor: [
+	          'rgba(255, 99, 132, 1)',
+	          'rgba(54, 162, 235, 1)',
+	          'rgba(255, 206, 86, 1)',
+	          'rgba(75, 192, 192, 1)',
+	          'rgba(153, 102, 255, 1)',
+	          'rgba(255, 159, 64, 1)'
+	        ],
+	        borderWidth: 1
+	      }]
+	    }
+	  });
+</script>
+
+
+</body>
+</html>

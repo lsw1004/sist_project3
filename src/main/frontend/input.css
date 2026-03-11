@@ -1,0 +1,16 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* 1. 기존 templates 폴더 (Thymeleaf 사용 시) */
+@source "../resources/templates/**/*.html";
+@source "../resources/static/**/*.html";
+
+@theme {
+  --color-jnGray-100: #F5F5F5;
+  --color-jnGray-200: #EEEEEE;
+  --color-jnGray-300: #E0E0E0;
+  --color-jnGray-500: #9E9E9E;
+  --color-jnGray-600: #757575;
+  --color-jnGray-900: #212121;
+}
